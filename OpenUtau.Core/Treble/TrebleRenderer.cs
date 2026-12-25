@@ -47,7 +47,7 @@ namespace OpenUtau.Core.Treble {
         static readonly ConcurrentDictionary<string, (long stamp, Engine.BankConfig cfg)> banks = new();
 
         public USingerType SingerType => USingerType.Treble;
-        public bool SupportsRenderPitch => false;
+        public bool SupportsRenderPitch => true;
         public bool SupportsPhonemeEnvelope => false;
         public bool SupportsExpression(Doc.ExpressionDescriptorDoc descriptor) => supportedExp.Contains(descriptor.Abbr);
         public override string ToString() => Renderers.TREBLE;
@@ -250,7 +250,132 @@ namespace OpenUtau.Core.Treble {
             }
         }
 
-        public RenderPitchResult LoadRenderedPitch(RenderPhrase phrase) => null;
+        public RenderPitchResult LoadRenderedPitch(RenderPhrase phrase) => LoadRenderedPitch(phrase, null);
+
+        /// <summary>
+        /// Autopitch, offered through the editor's "Load rendered pitch" (opt-in, like DiffSinger's):
+        /// the flat editor pitch decorated the way the singer sings — a portamento glide into each
+        /// note timed to the vowel onset, a small overshoot on landing, and vibrato on held notes.
+        /// Style values come from the bank profile's autopitch block (measured from the singer's
+        /// own recordings); banks without one use conservative defaults.
+        /// </summary>
+        public RenderPitchResult LoadRenderedPitch(RenderPhrase phrase, HashSet<int> selectedNotePositions) {
+            var cfg = Bank(phrase.singer);
+            var ap = cfg.Profile?.Autopitch ?? new Engine.Profile.AutopitchStyle();
+            var vc = new Engine.VoiceContext(cfg.Profile);
+            var ta = phrase.timeAxis;
+            var notes = phrase.notes.Where(n => !Engine.Phrase.PhonemeRests.Contains(n.lyric.Trim())).ToArray();
+            if (notes.Length == 0) {
+                return null;
+            }
+            // Each note's vowel onset: its first vowel phoneme, else its first phoneme.
+            var onsetMs = new Dictionary<RenderNote, double>();
+            foreach (var n in notes) {
+                var phones = phrase.phones.Where(p => p.noteIndex == n.noteIndex)
+                    .OrderBy(p => p.position).ToArray();
+                var vowel = phones.FirstOrDefault(p => Engine.Phrase.IsVowelSym(vc, p.phoneme)) ?? phones.FirstOrDefault();
+                onsetMs[n] = vowel != null ? vowel.positionMs : n.positionMs;
+            }
+            // Glide windows for adjacent notes a semitone-ish apart: the raised-cosine glide
+            // straddles the crossing point (vowel onset + Cross), so the pitch leaves the old
+            // note through its tail and lands around the vowel's start.
+            var glides = new List<(double from, double to, double fromCents, double intervalCents, double crossMs)>();
+            double frameMs = ta.TickPosToMsPos(phrase.position + 5) - ta.TickPosToMsPos(phrase.position);
+            for (int k = 0; k + 1 < notes.Length; k++) {
+                var (a, b) = (notes[k], notes[k + 1]);
+                if (b.position - a.end > 30) {
+                    continue;                      // a rest between them: re-attack, no glide
+                }
+                double intervalCents = (b.adjustedTone - a.adjustedTone) * 100;
+                if (Math.Abs(intervalCents) < 40) {
+                    continue;
+                }
+                double d = Math.Clamp(ap.TransA + ap.TransB * Math.Abs(intervalCents), ap.TransMin, ap.TransMax);
+                double crossMs = onsetMs[b] + ap.Cross * 1000;
+                // long consonants outlast half the glide: stretch the glide so it still
+                // spans the note boundary (it then starts earlier in the old note's tail)
+                d = Math.Max(d, (2 * (b.positionMs - crossMs) + 20) / 1000.0);
+                // cap the slope so wide intervals stay smooth at the render frame grid
+                d = Math.Max(d, Math.Abs(intervalCents) * Math.PI * frameMs / 160000.0);
+                glides.Add((Math.Max(crossMs - d * 500, a.positionMs), crossMs + d * 500,
+                    a.adjustedTone * 100, intervalCents, crossMs));
+            }
+            // Overlapping windows would jump where one ends and the next takes over: clamp each
+            // glide to end where the next one starts, compressing its cosine so it still lands
+            // exactly on the shared note's tone (the next glide starts from that same tone).
+            for (int k = 0; k < glides.Count; k++) {
+                double limit = double.PositiveInfinity;
+                for (int j = k + 1; j < glides.Count; j++) {
+                    limit = Math.Min(limit, glides[j].from);
+                }
+                if (glides[k].to > limit) {
+                    glides[k] = (glides[k].from, limit, glides[k].fromCents,
+                        glides[k].intervalCents, glides[k].crossMs);
+                    if (glides[k].to - glides[k].from < 1e-6) {
+                        glides[k] = (1, 0, glides[k].fromCents, glides[k].intervalCents, glides[k].crossMs);
+                    }
+                }
+            }
+            // Vibrato: one phrase-wide oscillator whose depth ramps in from the first held
+            // note's vowel onset and never resets — a per-note reset would step the pitch
+            // by up to the full vibrato extent at note boundaries.
+            double? vibStart = notes.Where(n => n.endMs - n.positionMs >= ap.VibMinDur * 1000)
+                .Select(n => onsetMs[n] + ap.VibDelay * 1000).DefaultIfEmpty().Min();
+            int frames = (phrase.duration + phrase.leading) / 5 + 2;
+            var ticks = new float[frames];
+            var tones = new float[frames];
+            var voiced = new bool[frames];
+            bool[]? retake = selectedNotePositions is { Count: > 0 } ? new bool[frames] : null;
+            var selNotes = retake != null
+                ? phrase.notes.Where(n => selectedNotePositions.Contains(phrase.position + n.position))
+                    .Select(n => (from: n.position, to: n.end)).ToArray()
+                : new (int from, int to)[0];
+            double t0Ms = ta.TickPosToMsPos(phrase.position - phrase.leading);
+            int noteIdx = -1;                          // index into notes[] of the frame's owner
+            for (int i = 0; i < frames; i++) {
+                double t = t0Ms + i * 5.0;
+                ticks[i] = 5 * i - phrase.leading;
+                while (noteIdx + 1 < notes.Length && t >= notes[noteIdx + 1].positionMs) {
+                    noteIdx++;
+                }
+                var owner = noteIdx >= 0 && t < notes[noteIdx].endMs ? notes[noteIdx] : null;
+                if (owner == null) {
+                    tones[i] = noteIdx >= 0 ? notes[noteIdx].adjustedTone : notes[0].adjustedTone;
+                    continue;                      // head/tail rests: unvoiced, pitch held
+                }
+                voiced[i] = true;
+                double cents = owner.adjustedTone * 100;
+                foreach (var g in glides) {
+                    if (t < g.from || t >= g.to) {
+                        continue;
+                    }
+                    double x = (t - g.from) / (g.to - g.from);
+                    cents = g.fromCents + g.intervalCents * (0.5 - 0.5 * Math.Cos(Math.PI * x));
+                    if (t > g.crossMs) {           // overshoot past the target, settling
+                        cents += Math.Sign(g.intervalCents) * ap.Overshoot
+                            * Math.Exp(-(t - g.crossMs) / (ap.OvershootTau * 1000));
+                    }
+                    break;
+                }
+                // vibrato on the phrase: depth ramps in once, from the first held note
+                if (vibStart.HasValue && t > vibStart.Value) {
+                    double depth = Math.Min(1, (t - vibStart.Value) / Math.Max(1.0, ap.VibRamp * 1000));
+                    double phase = 2 * Math.PI * ap.VibRate * (t - t0Ms) / 1000
+                        + 2 * Math.PI * ((phrase.hash >> 8) % 1024) / 1024;
+                    cents += ap.VibExtent * depth * Math.Sin(phase);
+                }
+                tones[i] = (float)(cents / 100);
+                if (retake != null) {
+                    retake[i] = selNotes.Any(s => ticks[i] >= s.from && ticks[i] < s.to);
+                }
+            }
+            return new RenderPitchResult {
+                ticks = ticks,
+                tones = tones,
+                voiced = voiced,
+                retakeMask = retake,
+            };
+        }
 
         public Doc.ExpressionDescriptorDoc[] GetSuggestedExpressions(USinger singer, URenderSettings renderSettings) =>
             own.Select(e => Doc.ExpressionDescriptorDoc.CreateCurve($"{e.name} (curve)", e.abbr, 0, 100, e.def)).ToArray();
