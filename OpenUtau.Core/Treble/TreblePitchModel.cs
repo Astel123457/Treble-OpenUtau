@@ -126,17 +126,69 @@ namespace OpenUtau.Core.Treble {
             using var results = session.Run(inputs);
             var dev = results.First(r => r.Name == "dev").AsTensor<float>();
             var vo = results.First(r => r.Name == "voiced").AsTensor<float>();
+            var lv = results.FirstOrDefault(r => r.Name == "logvar")?.AsTensor<float>();
             var devOut = new float[frames];
             var voOut = new bool[frames];
             for (int i = 0; i < frames; i++) {
-                // light 3-tap smoothing: kills isolated single-frame spikes without
-                // touching vibrato-scale oscillation (periods are 20+ frames)
-                double d = 0.25 * dev[0, Math.Max(0, i - 1)] + 0.5 * dev[0, i]
-                    + 0.25 * dev[0, Math.Min(frames - 1, i + 1)];
+                double d = dev[0, i];
+                if (lv != null) {
+                    d += SampleSigma(lv, i) * SampleNoise(frames, SeedFor(phrase))[i];
+                }
                 devOut[i] = Math.Clamp((float)d, -6f, 6f);
                 voOut[i] = vo[0, i] > 0.5f;
             }
+            // light 3-tap smoothing: kills isolated single-frame spikes without
+            // touching vibrato-scale oscillation (periods are 20+ frames)
+            for (int i = 0; i < frames; i++) {
+                devOut[i] = (float)(0.25 * devOut[Math.Max(0, i - 1)] + 0.5 * devOut[i]
+                    + 0.25 * devOut[Math.Min(frames - 1, i + 1)]);
+            }
             return (devOut, voOut, startMs);
+        }
+
+        static int SeedFor(RenderPhrase phrase) =>
+            unchecked((int)(phrase.position * 2654435761L ^ phrase.duration * 40503L));
+
+        /// <summary>Per-frame standard deviation from the heteroscedastic head.</summary>
+        static double SampleSigma(Tensor<float> logvar, int i) =>
+            Math.Exp(Math.Clamp(logvar[0, i], -8f, 2f) / 2f);
+
+        /// <summary>Gaussian noise temporally smoothed to a ~0.12 s correlation
+        /// time (vibrato scale), normalised to unit std — mirrors
+        /// sample_dev() in nlsf/pitchmodel.py. Deterministic per phrase so
+        /// retakes of the same notes sound identical.</summary>
+        static double[] SampleNoise(int frames, int seed) {
+            const double corrS = 0.12, hopS = 0.01;
+            int k = Math.Max(1, (int)(3 * corrS / hopS));
+            var w = new double[2 * k + 1];
+            double wsum = 0;
+            for (int j = -k; j <= k; j++) {
+                w[j + k] = Math.Exp(-0.5 * Math.Pow(j * hopS / (corrS / 2), 2));
+                wsum += w[j + k];
+            }
+            for (int j = 0; j < w.Length; j++) w[j] /= wsum;
+            var rng = new Random(seed);
+            var raw = new double[frames + 2 * k];
+            for (int i = 0; i < raw.Length; i++) {
+                double u1 = 1 - rng.NextDouble(), u2 = rng.NextDouble();
+                raw[i] = Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2);
+            }
+            var eps = new double[frames];
+            double mean = 0;
+            for (int i = 0; i < frames; i++) {
+                double e = 0;
+                for (int j = 0; j < w.Length; j++) e += raw[i + j] * w[j];
+                eps[i] = e;
+                mean += e;
+            }
+            mean /= frames;
+            double std = 0;
+            for (int i = 0; i < frames; i++) { eps[i] -= mean; std += eps[i] * eps[i]; }
+            std = Math.Sqrt(std / frames);
+            if (std > 1e-9) {
+                for (int i = 0; i < frames; i++) eps[i] /= std;
+            }
+            return eps;
         }
 
         public void Dispose() => session.Dispose();
