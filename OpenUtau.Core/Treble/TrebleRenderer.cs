@@ -255,7 +255,8 @@ namespace OpenUtau.Core.Treble {
         /// <summary>
         /// Autopitch, offered through the editor's "Load rendered pitch" (opt-in, like DiffSinger's):
         /// the flat editor pitch decorated the way the singer sings — a portamento glide into each
-        /// note timed to the vowel onset, a small overshoot on landing, and vibrato on held notes.
+        /// note timed to the vowel onset, with a small overshoot on landing. No synthesized
+        /// vibrato (the built-in vibrato editor covers that).
         /// Style values come from the bank profile's autopitch block (measured from the singer's
         /// own recordings); banks without one use conservative defaults.
         /// </summary>
@@ -316,11 +317,9 @@ namespace OpenUtau.Core.Treble {
                     }
                 }
             }
-            // Vibrato: one phrase-wide oscillator whose depth ramps in from the first held
-            // note's vowel onset and never resets — a per-note reset would step the pitch
-            // by up to the full vibrato extent at note boundaries.
-            double? vibStart = notes.Where(n => n.endMs - n.positionMs >= ap.VibMinDur * 1000)
-                .Select(n => onsetMs[n] + ap.VibDelay * 1000).DefaultIfEmpty().Min();
+            // No synthesized vibrato: OpenUtau's built-in vibrato editor gives the user far
+            // better control than a fixed sine here. The rendered pitch only supplies what
+            // the editor can't — the singer's portamento transition style.
             int frames = (phrase.duration + phrase.leading) / 5 + 2;
             var ticks = new float[frames];
             var tones = new float[frames];
@@ -356,13 +355,6 @@ namespace OpenUtau.Core.Treble {
                             * Math.Exp(-(t - g.crossMs) / (ap.OvershootTau * 1000));
                     }
                     break;
-                }
-                // vibrato on the phrase: depth ramps in once, from the first held note
-                if (vibStart.HasValue && t > vibStart.Value) {
-                    double depth = Math.Min(1, (t - vibStart.Value) / Math.Max(1.0, ap.VibRamp * 1000));
-                    double phase = 2 * Math.PI * ap.VibRate * (t - t0Ms) / 1000
-                        + 2 * Math.PI * ((phrase.hash >> 8) % 1024) / 1024;
-                    cents += ap.VibExtent * depth * Math.Sin(phase);
                 }
                 tones[i] = (float)(cents / 100);
                 if (retake != null) {
