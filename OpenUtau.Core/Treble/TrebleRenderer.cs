@@ -262,8 +262,13 @@ namespace OpenUtau.Core.Treble {
         /// </summary>
         public RenderPitchResult LoadRenderedPitch(RenderPhrase phrase, HashSet<int> selectedNotePositions) {
             var cfg = Bank(phrase.singer);
-            var ap = cfg.Profile?.Autopitch ?? new Engine.Profile.AutopitchStyle();
             var vc = new Engine.VoiceContext(cfg.Profile);
+            // AI autopitch when the bank ships a pitch model, math glides otherwise
+            var ai = TreblePitchModel.For(phrase.singer);
+            if (ai != null) {
+                return LoadRenderedPitchAI(phrase, ai, selectedNotePositions, vc);
+            }
+            var ap = cfg.Profile?.Autopitch ?? new Engine.Profile.AutopitchStyle();
             var ta = phrase.timeAxis;
             var notes = phrase.notes.Where(n => !Engine.Phrase.PhonemeRests.Contains(n.lyric.Trim())).ToArray();
             if (notes.Length == 0) {
@@ -358,6 +363,59 @@ namespace OpenUtau.Core.Treble {
                     break;
                 }
                 tones[i] = (float)(cents / 100);
+                if (retake != null) {
+                    retake[i] = selNotes.Any(s => ticks[i] >= s.from && ticks[i] < s.to);
+                }
+            }
+            return new RenderPitchResult {
+                ticks = ticks,
+                tones = tones,
+                voiced = voiced,
+                retakeMask = retake,
+            };
+        }
+
+        /// <summary>
+        /// AI autopitch: the singer's own pitch style from the ONNX model, added
+        /// to the score's note tones on the render frame grid. The model runs on
+        /// a 10 ms grid; deviations are interpolated onto the 5-tick frames.
+        /// </summary>
+        RenderPitchResult LoadRenderedPitchAI(RenderPhrase phrase, TreblePitchModel model,
+                HashSet<int>? selectedNotePositions, Engine.VoiceContext vc) {
+            var (dev, vo, startMs) = model.Run(phrase, vc);
+            var notes = phrase.notes.Where(n => !Engine.Phrase.PhonemeRests.Contains(n.lyric.Trim())).ToArray();
+            if (notes.Length == 0) {
+                return null!;
+            }
+            int frames = (phrase.duration + phrase.leading) / 5 + 2;
+            var ticks = new float[frames];
+            var tones = new float[frames];
+            var voiced = new bool[frames];
+            bool[]? retake = selectedNotePositions is { Count: > 0 } ? new bool[frames] : null;
+            var selNotes = retake != null
+                ? phrase.notes.Where(n => selectedNotePositions.Contains(phrase.position + n.position))
+                    .Select(n => (from: n.position, to: n.end)).ToArray()
+                : new (int from, int to)[0];
+            var ta = phrase.timeAxis;
+            int noteIdx = -1;
+            for (int i = 0; i < frames; i++) {
+                double t = ta.TickPosToMsPos(phrase.position - phrase.leading + 5 * i);
+                ticks[i] = 5 * i - phrase.leading;
+                while (noteIdx + 1 < notes.Length && t >= notes[noteIdx + 1].positionMs) {
+                    noteIdx++;
+                }
+                var owner = noteIdx >= 0 && t < notes[noteIdx].endMs ? notes[noteIdx] : null;
+                if (owner == null) {
+                    tones[i] = noteIdx >= 0 ? notes[noteIdx].adjustedTone : notes[0].adjustedTone;
+                    continue;                      // head/tail rests: unvoiced, pitch held
+                }
+                double g = (t - startMs) / 10.0;
+                int i0 = Math.Clamp((int)g, 0, dev.Length - 1);
+                int i1 = Math.Min(i0 + 1, dev.Length - 1);
+                double frac = Math.Clamp(g - i0, 0, 1);
+                double d = dev[i0] * (1 - frac) + dev[i1] * frac;
+                voiced[i] = vo[Math.Clamp((int)Math.Round(g), 0, vo.Length - 1)];
+                tones[i] = (float)(owner.adjustedTone + d);
                 if (retake != null) {
                     retake[i] = selNotes.Any(s => ticks[i] >= s.from && ticks[i] < s.to);
                 }
