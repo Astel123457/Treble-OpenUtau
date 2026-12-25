@@ -397,6 +397,20 @@ namespace OpenUtau.Core.Treble {
                     .Select(n => (from: n.position, to: n.end)).ToArray()
                 : new (int from, int to)[0];
             var ta = phrase.timeAxis;
+            // Base portamento ramps — the inference-side twin of pitchdata.base_curve:
+            // adjacent notes less than 60 ms apart are glued with a raised-cosine glide
+            // of half-width 45 ms centred on the boundary midpoint; wider gaps are
+            // re-attacks and step. The model's deviation sits ON this gliding base,
+            // so the curve never snaps between notes.
+            var ramps = new List<(double lo, double fromC, double intC)>();
+            for (int k = 0; k + 1 < notes.Length; k++) {
+                if (notes[k + 1].positionMs - notes[k].endMs > 60) {
+                    continue;
+                }
+                double b = 0.5 * (notes[k].endMs + notes[k + 1].positionMs);
+                ramps.Add((b - 45, notes[k].adjustedTone * 100,
+                    (notes[k + 1].adjustedTone - notes[k].adjustedTone) * 100));
+            }
             int noteIdx = -1;
             for (int i = 0; i < frames; i++) {
                 double t = ta.TickPosToMsPos(phrase.position - phrase.leading + 5 * i);
@@ -415,7 +429,14 @@ namespace OpenUtau.Core.Treble {
                 double frac = Math.Clamp(g - i0, 0, 1);
                 double d = dev[i0] * (1 - frac) + dev[i1] * frac;
                 voiced[i] = vo[Math.Clamp((int)Math.Round(g), 0, vo.Length - 1)];
-                tones[i] = (float)(owner.adjustedTone + d);
+                double baseC = owner.adjustedTone * 100;
+                foreach (var r in ramps) {
+                    if (t >= r.lo && t <= r.lo + 90) {
+                        double s = 0.5 - 0.5 * Math.Cos(Math.PI * (t - r.lo) / 90.0);
+                        baseC = r.fromC + r.intC * s;
+                    }
+                }
+                tones[i] = (float)(baseC / 100.0 + d);
                 if (retake != null) {
                     retake[i] = selNotes.Any(s => ticks[i] >= s.from && ticks[i] < s.to);
                 }
