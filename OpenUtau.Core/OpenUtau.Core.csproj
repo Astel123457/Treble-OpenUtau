@@ -116,4 +116,11 @@
   <PropertyGroup Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::Windows)))' == 'true'">
     <DefineConstants>WINDOWS</DefineConstants>
   </PropertyGroup>
+  <!-- The Treble singer type: the Treble engine (control layer + simulator, Nlsf.Engine) -->
+  <PropertyGroup>
+    <NlsfEngineDir Condition="'$(NlsfEngineDir)' == ''">$(MSBuildThisFileDirectory)../../../Treble-NLSF-Synthesizer/csharp/Nlsf.Engine</NlsfEngineDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(NlsfEngineDir)/Nlsf.Engine.csproj" />
+  </ItemGroup>
 </Project>

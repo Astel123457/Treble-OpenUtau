@@ -30,7 +30,7 @@ namespace OpenUtau.App.ViewModels {
         [Reactive] public partial bool HasCharacterYaml { get; set; }
         [Reactive] public partial bool HasDsConfig { get; set; }
         public bool IsClassic => Singer != null && Singer.SingerType == USingerType.Classic;
-        public bool UseSearchAlias => Singer != null && (Singer.SingerType == USingerType.Classic || Singer.SingerType == USingerType.Enunu);
+        public bool UseSearchAlias => Singer != null && (Singer.SingerType == USingerType.Classic || Singer.SingerType == USingerType.Enunu || Singer.SingerType == USingerType.Treble);
         public ObservableCollectionExtended<USubbank> Subbanks => subbanks;
         public ObservableCollectionExtended<UOto> Otos => otos;
         public ObservableCollectionExtended<UOto> DisplayedOtos { get; set; } = new ObservableCollectionExtended<UOto>();
@@ -121,7 +121,7 @@ namespace OpenUtau.App.ViewModels {
                             }
                         ).ToList();
                         var singerTypes = new string[] {
-                            "utau", "enunu", "diffsinger", "voicevox"
+                            "utau", "enunu", "diffsinger", "voicevox", "treble"
                         };
                         setSingerTypeMenuItems = singerTypes.Select(singerType =>
                             new MenuItemViewModel((SingerTypeUtils.SingerTypeNames.TryGetValue(singer.SingerType, out var name) ? name : "") == singerType) {
