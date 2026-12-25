@@ -91,6 +91,13 @@ namespace OpenUtau.Core.Treble {
                     if (d < bd) { bd = d; nt = n; nk = k; }
                 }
                 string sym = ph?.phoneme ?? "<sil>";
+                if (!tokens.ContainsKey(sym)) {
+                    // the training vocabulary came from alignment labels, which
+                    // carry no X-SAMPA diacritics: fall back to the base symbol
+                    // (a_" -> a, r_j stays r_j because it IS in the vocab)
+                    string? b = Engine.Phones.Split(sym).b;
+                    if (b != null && tokens.ContainsKey(b)) sym = b;
+                }
                 toks[0, i] = tokens.TryGetValue(sym, out int id) ? id : tokens["<unk>"];
                 double tone = nt?.adjustedTone ?? 60;
                 double prog = ph != null ? Math.Clamp((t - ph.positionMs) / Math.Max(1e-6, ph.endMs - ph.positionMs), 0, 1) : 0;
