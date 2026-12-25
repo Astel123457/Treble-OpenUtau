@@ -329,10 +329,11 @@ namespace OpenUtau.Core.Treble {
                 ? phrase.notes.Where(n => selectedNotePositions.Contains(phrase.position + n.position))
                     .Select(n => (from: n.position, to: n.end)).ToArray()
                 : new (int from, int to)[0];
-            double t0Ms = ta.TickPosToMsPos(phrase.position - phrase.leading);
             int noteIdx = -1;                          // index into notes[] of the frame's owner
             for (int i = 0; i < frames; i++) {
-                double t = t0Ms + i * 5.0;
+                // frames are uniform in TICKS (5 apart), not ms: go through the time axis so
+                // glide placement stays correct under any tempo (5 ticks ≠ 5 ms in general)
+                double t = ta.TickPosToMsPos(phrase.position - phrase.leading + 5 * i);
                 ticks[i] = 5 * i - phrase.leading;
                 while (noteIdx + 1 < notes.Length && t >= notes[noteIdx + 1].positionMs) {
                     noteIdx++;
