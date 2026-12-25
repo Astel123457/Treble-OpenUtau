@@ -49,15 +49,15 @@ namespace OpenUtau.Core.Treble {
         public USingerType SingerType => USingerType.Treble;
         public bool SupportsRenderPitch => false;
         public bool SupportsPhonemeEnvelope => false;
-        public bool SupportsExpression(UExpressionDescriptor descriptor) => supportedExp.Contains(descriptor.abbr);
+        public bool SupportsExpression(Doc.ExpressionDescriptorDoc descriptor) => supportedExp.Contains(descriptor.Abbr);
         public override string ToString() => Renderers.TREBLE;
 
         /// <summary>
         /// Phrases are split as the ENUNU bridge splits them (the voice was tuned that way): rests
         /// under half a beat stay inside a phrase and are sung as rests.
         /// </summary>
-        public bool ShouldMergePhrases(UProject project, UTrack track, UPhoneme prev, UPhoneme next) {
-            return prev != null && next != null && next.position - prev.End < mergeGapTicks;
+        public bool ShouldMergePhrases(USinger singer, WorkGraph.PhonemeDoc prev, WorkGraph.PhonemeDoc next) {
+            return prev != null && next != null && next.Position - prev.End < mergeGapTicks;
         }
 
         public RenderResult Layout(RenderPhrase phrase) {
@@ -94,48 +94,46 @@ namespace OpenUtau.Core.Treble {
             return cfg;
         }
 
-        public Task<RenderResult> Render(RenderPhrase phrase, Progress progress, int trackNo, CancellationTokenSource cancellation, bool isPreRender, RenderPhraseEvents? renderEvents = null) {
-            return Task.Run(async () => {
-                var result = Layout(phrase);
-                if (cancellation.IsCancellationRequested) {
-                    return result;
-                }
-                string progressInfo = $"Track {trackNo + 1}: {this} \"{string.Join(" ", phrase.phones.Select(p => p.phoneme))}\"";
-                progress.Complete(0, progressInfo);
-                var cfg = Bank(phrase.singer);
-                ulong cfgHash = 0;
-                foreach (var f in new[] { Engine.BankConfig.SettingsFile, "enuconfig.yaml", Engine.BankConfig.ProfileFile, Engine.BankConfig.LevelFile }) {
-                    var p = Path.Combine(phrase.singer.Location, f);
-                    if (File.Exists(p)) {
-                        cfgHash = cfgHash * 1000003 + (ulong)File.GetLastWriteTimeUtc(p).Ticks;
-                    }
-                }
-                var rawPath = Path.Join(PathManager.Inst.CachePath, $"treble-{phrase.hash ^ cfgHash:x16}.f32");
-                phrase.AddCacheFile(rawPath);
-                float[] samples;
-                if (File.Exists(rawPath)) {
-                    samples = ReadRaw(rawPath);
-                } else {
-                    await slots.WaitAsync(cancellation.Token).ConfigureAwait(false);
-                    try {
-                        if (cancellation.IsCancellationRequested) {
-                            return result;
-                        }
-                        var (notes, t0Ms, duration) = Notes(phrase);
-                        var f0 = EditorF0(phrase, t0Ms, duration, cfg.FramePeriod);
-                        samples = Engine.Phrase.Render(cfg, notes, duration, f0, 0,
-                            w => Log.Warning("Treble {Singer}: {Warning}", phrase.singer.Name, w), cancellation.Token,
-                            tf => CurvesAt(phrase, t0Ms, tf));
-                        MuteDynamics(phrase, t0Ms, samples);
-                    } finally {
-                        slots.Release();
-                    }
-                    WriteRaw(rawPath, samples);
-                }
-                result.samples = samples;   // dynamics are breath pressure (CurvesAt), not a gain
-                progress.Complete(phrase.phones.Length, progressInfo);
+        public RenderResult Render(RenderPhrase phrase, Progress progress, int trackNo, CancellationTokenSource cancellation, bool isPreRender, RenderPhraseEvents? renderEvents = null) {
+            var result = Layout(phrase);
+            if (cancellation.IsCancellationRequested) {
                 return result;
-            });
+            }
+            string progressInfo = $"Track {trackNo + 1}: {this} \"{string.Join(" ", phrase.phones.Select(p => p.phoneme))}\"";
+            progress.Complete(0, progressInfo);
+            var cfg = Bank(phrase.singer);
+            ulong cfgHash = 0;
+            foreach (var f in new[] { Engine.BankConfig.SettingsFile, "enuconfig.yaml", Engine.BankConfig.ProfileFile, Engine.BankConfig.LevelFile }) {
+                var p = Path.Combine(phrase.singer.Location, f);
+                if (File.Exists(p)) {
+                    cfgHash = cfgHash * 1000003 + (ulong)File.GetLastWriteTimeUtc(p).Ticks;
+                }
+            }
+            var rawPath = Path.Join(PathManager.Inst.CachePath, $"treble-{phrase.hash ^ cfgHash:x16}.f32");
+            phrase.AddCacheFile(rawPath);
+            float[] samples;
+            if (File.Exists(rawPath)) {
+                samples = ReadRaw(rawPath);
+            } else {
+                slots.Wait(cancellation.Token);
+                try {
+                    if (cancellation.IsCancellationRequested) {
+                        return result;
+                    }
+                    var (notes, t0Ms, duration) = Notes(phrase);
+                    var f0 = EditorF0(phrase, t0Ms, duration, cfg.FramePeriod);
+                    samples = Engine.Phrase.Render(cfg, notes, duration, f0, 0,
+                        w => Log.Warning("Treble {Singer}: {Warning}", phrase.singer.Name, w), cancellation.Token,
+                        tf => CurvesAt(phrase, t0Ms, tf));
+                    MuteDynamics(phrase, t0Ms, samples);
+                } finally {
+                    slots.Release();
+                }
+                WriteRaw(rawPath, samples);
+            }
+            result.samples = samples;   // dynamics are breath pressure (CurvesAt), not a gain
+            progress.Complete(phrase.phones.Length, progressInfo);
+            return result;
         }
 
         static float[] ReadRaw(string path) {
@@ -254,15 +252,7 @@ namespace OpenUtau.Core.Treble {
 
         public RenderPitchResult LoadRenderedPitch(RenderPhrase phrase) => null;
 
-        public UExpressionDescriptor[] GetSuggestedExpressions(USinger singer, URenderSettings renderSettings) =>
-            own.Select(e => new UExpressionDescriptor {
-                name = $"{e.name} (curve)",
-                abbr = e.abbr,
-                type = UExpressionType.Curve,
-                min = 0,
-                max = 100,
-                defaultValue = e.def,
-                isFlag = false,
-            }).ToArray();
+        public Doc.ExpressionDescriptorDoc[] GetSuggestedExpressions(USinger singer, URenderSettings renderSettings) =>
+            own.Select(e => Doc.ExpressionDescriptorDoc.CreateCurve($"{e.name} (curve)", e.abbr, 0, 100, e.def)).ToArray();
     }
 }
