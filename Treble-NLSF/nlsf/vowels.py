@@ -198,7 +198,7 @@ def fit_one(sym, target=None, starts=None, iters=900, grid=None, weights=(4.0, 4
 def load():
     if not os.path.exists(DATA):
         return {}
-    with open(DATA) as fh:
+    with open(DATA, encoding="utf-8") as fh:
         return json.load(fh)
 
 

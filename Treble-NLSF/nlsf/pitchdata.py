@@ -98,7 +98,7 @@ def corpora():
 def parse_lab(path):
     """[(t0, t1, xsampa)] — HTS labels are in 100 ns units."""
     segs = []
-    for line in open(path):
+    for line in open(path, encoding="utf-8"):
         p = line.split()
         if len(p) < 3:
             continue
@@ -244,7 +244,7 @@ def build(log=print, pairs=None, out_dir=None):
             "cont_names": ["phone_progress", "log_dur", "since_note", "till_note",
                            "note_progress", "tone", "interval_prev", "interval_next",
                            "is_vowel"]}
-    json.dump(meta, open(os.path.join(out_dir, "meta.json"), "w"), indent=1)
+    json.dump(meta, open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8"), indent=1)
 
     done = skipped = 0
     for wav, lab in files:

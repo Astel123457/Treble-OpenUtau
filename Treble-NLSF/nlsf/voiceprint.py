@@ -836,14 +836,14 @@ class Profile:
     def save(self):
         os.makedirs(VOICES, exist_ok=True)
         path = os.path.join(VOICES, f"{self.name}.json")
-        with open(path, "w") as fh:
+        with open(path, "w", encoding="utf-8") as fh:
             json.dump(self.__dict__, fh, indent=1, ensure_ascii=False)
         return path
 
 
 def load(name):
     path = name if name.endswith(".json") else os.path.join(VOICES, f"{name}.json")
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         return Profile(**json.load(fh))
 
 

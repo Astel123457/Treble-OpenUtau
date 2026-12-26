@@ -1035,14 +1035,14 @@ def write_level(dest):
     sha = hashlib.sha1(open(own, "rb").read()).hexdigest()
     path = os.path.join(dest, BANK_LEVEL)
     try:
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             if json.load(fh).get("profile_sha1") == sha:
                 return
     except (OSError, ValueError):
         pass
     level = profile_level(own)
     tmp = path + ".part"
-    with open(tmp, "w") as fh:
+    with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(dict(profile_sha1=sha, level=level), fh)
     os.replace(tmp, path)
 

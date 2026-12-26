@@ -41,7 +41,7 @@ def recognizer():
         torch.set_num_threads(4)
         ext = Wav2Vec2FeatureExtractor.from_pretrained(MODEL, revision=REVISION)
         mdl = Wav2Vec2ForCTC.from_pretrained(MODEL, revision=REVISION).eval()
-        vocab = json.load(open(hf_hub_download(MODEL, "vocab.json", revision=REVISION)))
+        vocab = json.load(open(hf_hub_download(MODEL, "vocab.json", revision=REVISION), encoding="utf-8"))
         _model = (ext, mdl, {v: k for k, v in vocab.items()})
     return _model
 

@@ -69,7 +69,7 @@ EPOCHS = 40
 
 
 def load_chunks():
-    meta = json.load(open(os.path.join(DS, "meta.json")))
+    meta = json.load(open(os.path.join(DS, "meta.json"), encoding="utf-8"))
     train, held = [], []
     holdout = holdout_names()
     for p in sorted(glob_shards()):
@@ -220,7 +220,7 @@ def train(log=print, tb=True):
 def load_net(log=print):
     """Load this singer's checkpoint (training it first if missing)."""
     import torch
-    meta = json.load(open(os.path.join(DS, "meta.json")))
+    meta = json.load(open(os.path.join(DS, "meta.json"), encoding="utf-8"))
     net = build_model(len(meta["tokens"]))
     path = os.path.join(DS, f"pitchnet-{SINGER or 'pooled'}.pt")
     if not os.path.exists(path):
@@ -400,7 +400,7 @@ def export(net, meta, out_dir, log=print):
     bank_meta = {"tokens": meta["tokens"], "vowels": meta["vowels"],
                  "tone_mean": meta["tone_mean"], "cont_names": meta["cont_names"],
                  "base": meta.get("base", {})}
-    json.dump(bank_meta, open(os.path.join(out_dir, "pitch_tokens.json"), "w"), indent=1)
+    json.dump(bank_meta, open(os.path.join(out_dir, "pitch_tokens.json"), "w", encoding="utf-8"), indent=1)
     log(f"exported {out_dir}/pitch.onnx + pitch_tokens.json")
 
 

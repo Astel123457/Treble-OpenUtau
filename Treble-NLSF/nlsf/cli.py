@@ -47,7 +47,7 @@ def cmd_say(a):
 def cmd_sing(a):
     from .score import render_score
     t = time.time()
-    audio, fs, comp = render_score(open(a.score).read())
+    audio, fs, comp = render_score(open(a.score, encoding="utf-8").read())
     print(f"rendered {comp.duration:.2f} s in {time.time() - t:.2f} s; phones: "
           + " ".join(s for s, _, _ in comp.segments))
     out = a.out or os.path.join("out", os.path.splitext(os.path.basename(a.score))[0] + ".wav")
@@ -97,7 +97,7 @@ def cmd_ust(a):
     stem = os.path.splitext(os.path.basename(a.file))[0]
     score_path = a.score or os.path.join("out", f"ust_{stem}.txt")
     os.makedirs(os.path.dirname(score_path) or ".", exist_ok=True)
-    with open(score_path, "w") as fh:
+    with open(score_path, "w", encoding="utf-8") as fh:
         fh.write(text)
     print(f"wrote score {score_path}")
     if a.print:
@@ -142,7 +142,7 @@ def _load_table(path):
     """A user phoneme table from a JSON file: a flat {symbol: x-sampa}
     object, or {"map": {...}}."""
     import json
-    t = json.load(open(path))
+    t = json.load(open(path, encoding="utf-8"))
     m = t.get("map") if isinstance(t, dict) and "map" in t else t
     if not isinstance(m, dict) or not m:
         raise SystemExit('voiceprint: --table must be a JSON object of '
