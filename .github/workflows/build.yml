@@ -193,6 +193,7 @@ jobs:
       # everywhere else it sits next to the app in bin/<arch> and is picked up
       # by the zip, tar.gz, AppImage and NSIS installer.
       - name: Bundle Treble NLSF app
+        shell: bash
         run: |
           if [ "${{ matrix.arch.os }}" = "osx" ]; then
             cp -R Treble-NLSF "bin/${{ matrix.arch.name }}/publish/OpenUtau.app/Contents/Resources/Treble-NLSF"
