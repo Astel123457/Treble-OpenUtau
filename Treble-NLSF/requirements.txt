@@ -6,3 +6,12 @@ soundfile
 sounddevice
 pyqtgraph
 PySide6
+
+# bank install (dsdur), OpenUtau bridge (zmq) and enuconfig (yaml)
+onnx
+onnxruntime
+PyYAML
+pyzmq
+
+# Optional, only for autopitch training / speech recognition (large downloads):
+# torch, transformers, huggingface_hub
