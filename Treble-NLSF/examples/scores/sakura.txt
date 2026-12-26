@@ -1,0 +1,12 @@
+# "Sakura sakura" opening phrase
+bpm 72
+voice scale=0.85 lung=1.0 lock=on
+vibrato depth=25 rate=5.2 delay=0.35
+port 60
+A4  1   s a
+A4  1   k u
+B4  2   4 a
+A4  1   s a
+A4  1   k u
+B4  2   4 a
+r   1

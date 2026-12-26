@@ -1,0 +1,24 @@
+# Register demo: chest voice below the passaggio, falsetto above it, chosen
+# once per sung vowel so long held notes never crack or flip.
+# Add profile=mint (or another voiceprint) to the voice line to hear a bank.
+bpm 80
+voice register=auto
+vibrato depth=30 rate=5.5 delay=0.35
+port 70
+C4   1     l a
+E4   1     l a
+G4   1     l a
+C5   3     l a          # held in falsetto
+G4   1     l a
+E4   1     l a
+C4   2     l a
+r    1
+# the same high note in each register (reg=0 chest, reg=1 falsetto)
+A4   3     a    reg=0
+r    1/2
+A4   3     a    reg=1
+r    1/2
+# a held /i/ and /u/ high up, where chest voice used to crack
+D5   3     m i
+r    1/2
+D5   3     m u

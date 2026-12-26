@@ -1,0 +1,12 @@
+# Opening of Schubert's Ave Maria (simplified), female voice
+bpm 60
+voice scale=0.85 lung=1.2 lock=on
+vibrato depth=35 rate=5.5 delay=0.25
+port 80
+G4  1      a
+G4  1/2    v e
+A4  1/2    m a
+A4  1/2    -
+B4  1/2    4 i
+A4  2      a
+r   1/2

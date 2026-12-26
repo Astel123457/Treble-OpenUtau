@@ -1,0 +1,243 @@
+{
+ "name": "gen_ef7440",
+ "tract_scale": 0.89677,
+ "vowels": {
+  "&": {
+   "front": 0.02,
+   "open": 0.98,
+   "round": 0.98
+  },
+  "1": {
+   "front": 0.4947,
+   "open": 0.02,
+   "round": 0.0578
+  },
+  "2": {
+   "front": 0.02,
+   "open": 0.3748,
+   "round": 0.98
+  },
+  "3": {
+   "front": 0.4641,
+   "open": 0.7447,
+   "round": 0.0491
+  },
+  "3\\": {
+   "front": 0.4944,
+   "open": 0.7325,
+   "round": 0.98
+  },
+  "3`": {
+   "front": 0.503,
+   "open": 0.78,
+   "round": 0.0372
+  },
+  "6": {
+   "front": 0.477,
+   "open": 0.9577,
+   "round": 0.0454
+  },
+  "7": {
+   "front": 0.98,
+   "open": 0.3997,
+   "round": 0.0525
+  },
+  "8": {
+   "front": 0.5043,
+   "open": 0.4042,
+   "round": 0.98
+  },
+  "9": {
+   "front": 0.02,
+   "open": 0.7931,
+   "round": 0.98
+  },
+  "@": {
+   "front": 0.4824,
+   "open": 0.6267,
+   "round": 0.0748
+  },
+  "@\\": {
+   "front": 0.4971,
+   "open": 0.3827,
+   "round": 0.0556
+  },
+  "A": {
+   "front": 0.98,
+   "open": 0.98,
+   "round": 0.0461
+  },
+  "E": {
+   "front": 0.02,
+   "open": 0.8018,
+   "round": 0.0566
+  },
+  "I": {
+   "front": 0.1106,
+   "open": 0.1599,
+   "round": 0.0547
+  },
+  "I_r": {
+   "front": 0.0811,
+   "open": 0.3052,
+   "round": 0.0719
+  },
+  "M": {
+   "front": 0.98,
+   "open": 0.0506,
+   "round": 0.0874
+  },
+  "O": {
+   "front": 0.98,
+   "open": 0.7179,
+   "round": 0.98
+  },
+  "Q": {
+   "front": 0.98,
+   "open": 0.98,
+   "round": 0.98
+  },
+  "U": {
+   "front": 0.8001,
+   "open": 0.1853,
+   "round": 0.98
+  },
+  "V": {
+   "front": 0.98,
+   "open": 0.8097,
+   "round": 0.0472
+  },
+  "Y": {
+   "front": 0.1775,
+   "open": 0.1858,
+   "round": 0.98
+  },
+  "a": {
+   "front": 0.02,
+   "open": 0.98,
+   "round": 0.0496
+  },
+  "a_\"": {
+   "front": 0.2635,
+   "open": 0.98,
+   "round": 0.0367
+  },
+  "e": {
+   "front": 0.02,
+   "open": 0.4294,
+   "round": 0.0562
+  },
+  "e_o": {
+   "front": 0.02,
+   "open": 0.6877,
+   "round": 0.043
+  },
+  "i": {
+   "front": 0.02,
+   "open": 0.02,
+   "round": 0.0751
+  },
+  "o": {
+   "front": 0.974,
+   "open": 0.391,
+   "round": 0.98
+  },
+  "o_o": {
+   "front": 0.9252,
+   "open": 0.5531,
+   "round": 0.98
+  },
+  "u": {
+   "front": 0.9354,
+   "open": 0.02,
+   "round": 0.98
+  },
+  "y": {
+   "front": 0.02,
+   "open": 0.02,
+   "round": 0.98
+  },
+  "{": {
+   "front": 0.02,
+   "open": 0.9656,
+   "round": 0.0421
+  },
+  "{_r": {
+   "front": 0.02,
+   "open": 0.8814,
+   "round": 0.0853
+  },
+  "}": {
+   "front": 0.4949,
+   "open": 0.02,
+   "round": 0.98
+  }
+ },
+ "source": {
+  "adduction": -0.03092,
+  "taper": 0.00167,
+  "aspiration": 0.83386,
+  "lung": 1.68629,
+  "hf_loss": 0.22573,
+  "asp_cutoff": 6470.83666,
+  "pharynx": 0.90934,
+  "epilarynx": 0.48494,
+  "velum": 0.01701,
+  "piriform": {
+   "area": 0.404,
+   "length": 1.954
+  },
+  "register": 0.0
+ },
+ "f0": 243.08165,
+ "measured": {},
+ "synthesized": {},
+ "model": {},
+ "consonants": {},
+ "refinement": {
+  "generated": {
+   "code": "#EF7440",
+   "version": 1,
+   "settings": {
+    "tract_scale": 0.89677,
+    "pharynx": 0.90934,
+    "f0": 243.08165,
+    "adduction": -0.03092,
+    "taper": 0.00167,
+    "aspiration": 0.83386,
+    "hf_loss": 0.22573,
+    "lung": 1.68629,
+    "asp_cutoff": 6470.83666,
+    "epilarynx": 0.48494,
+    "velum": 0.01701,
+    "piriform": {
+     "area": 0.404,
+     "length": 1.954
+    },
+    "vowel_space": {
+     "front": -0.037187856635894995,
+     "open": 0.024573100783334044,
+     "spread": 1.2600215619153485,
+     "round": 0.07062368803832549
+    },
+    "axes": {
+     "feminine": 0.732,
+     "tone": 0.937,
+     "hue": 0.05
+    }
+   }
+  }
+ },
+ "stability": {
+  "0": {},
+  "1": {},
+  "vowels": [
+   "a",
+   "e",
+   "i",
+   "o",
+   "u"
+  ]
+ },
+ "layers": []
+}
