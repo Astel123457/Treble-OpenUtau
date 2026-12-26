@@ -1617,7 +1617,7 @@ class ScorePanel(QtWidgets.QWidget):
             self.load(first[0])
 
     def load(self, path):
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             self.edit.setPlainText(fh.read())
         self.path = path
         self.sync_profile_from_text()
@@ -1651,7 +1651,7 @@ class ScorePanel(QtWidgets.QWidget):
     def save(self):
         p, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Save score", self.path or SCORES, "Scores (*.txt)")
         if p:
-            with open(p, "w") as fh:
+            with open(p, "w", encoding="utf-8") as fh:
                 fh.write(self.edit.toPlainText())
             self.path = p
 

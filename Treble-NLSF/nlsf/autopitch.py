@@ -57,7 +57,7 @@ def _roll_rms(x, w):
 
 def measure(name):
     """The autopitch block for a singing index (nlsf/data/singing/<name>.json)."""
-    d = json.load(open(os.path.join(DATA, f"{name}.json")))
+    d = json.load(open(os.path.join(DATA, f"{name}.json"), encoding="utf-8"))
     by_file = {}
     for e in d["entries"]:
         by_file.setdefault(e["file"], []).append(e)
