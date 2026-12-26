@@ -82,15 +82,17 @@ def measure(name):
     dur = np.array([t["dur"] for t in trans])
     ok = dur < 0.6
     b, a = np.polyfit(iv[ok], dur[ok], 1)
+    crosses = [t["cross"] for t in trans if np.isfinite(t["cross"])]
+    rates = [v["rate"] for v in vib if np.isfinite(v["rate"])]
     block = {
         "trans_a": round(float(max(a, 0.0)), 4),
         "trans_b": round(float(b), 6),
         "trans_min": round(float(max(MIN_DUR, np.percentile(dur[ok], 10))), 3),
         "trans_max": round(float(np.percentile(dur[ok], 90)), 3),
-        "cross": round(float(np.median([t["cross"] for t in trans])), 3),
+        "cross": round(float(np.median(crosses)), 3) if crosses else 0.0,
         "overshoot": round(float(np.median([t["over"] for t in trans])), 1),
-        "vib_rate": round(float(np.median([v["rate"] for v in vib])), 2),
-        "vib_extent": round(float(np.median([v["extent"] for v in vib])), 1),
+        "vib_rate": round(float(np.median(rates)), 2) if rates else 0.0,
+        "vib_extent": round(float(np.median([v["extent"] for v in vib])), 1) if rates else 0.0,
         "vib_ramp": round(float(np.clip(np.median([v["ramp"] for v in vib if np.isfinite(v["ramp"])] or [0.25]), 0.08, 0.5)), 3),
         "n_transitions": len(trans),
         "n_sustained": len(vib),
