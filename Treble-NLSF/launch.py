@@ -123,14 +123,15 @@ def system_pythons():
 
 
 def install(python):
-    """Create .venv with `python` and install the requirements. Returns the
-    venv python or None."""
-    log("creating .venv ...")
-    r = subprocess.run([python, "-m", "venv", VENV], env=clean_env())
-    if r.returncode != 0:
-        log("could not create .venv (ensure python3-venv / the venv module "
-            "is installed)")
-        return None
+    """Create .venv with `python` (unless one already exists) and install the
+    requirements. Returns the venv python or None."""
+    if not venv_python():
+        log("creating .venv ...")
+        r = subprocess.run([python, "-m", "venv", VENV], env=clean_env())
+        if r.returncode != 0:
+            log("could not create .venv (ensure python3-venv / the venv module "
+                "is installed)")
+            return None
     log("installing dependencies (this can take a few minutes, and needs "
         "internet) ...")
     r = subprocess.run([venv_python(), "-m", "pip", "install", "-q",
