@@ -1,3 +1,22 @@
+# Treble NLSF fork
+
+This fork adds the **Treble** singing synthesizer to OpenUtau:
+
+- `Treble-NLSF/csharp/Nlsf.Engine` — the Treble engine (control layer + physical
+  model), referenced by OpenUtau.Core for the Treble singer type. The repo is
+  self-contained: no sibling checkouts needed to build.
+- `Treble-NLSF/` — the Treble NLSF Python app: real-time UI, score sequencer,
+  voiceprinting (OpenUtau voicebanks and DiffSinger datasets) and per-singer AI
+  autopitch models. Start it with `launch-windows.bat` (Windows),
+  `launch-mac.command` (macOS) or `launch-linux.sh` (Linux); the first run asks
+  before installing its Python dependencies.
+
+The default voices (adair, Kimodo Minty, generic male and female) are installed
+into OpenUtau's Singers folder from the Treble app: open it and use the
+voicebank manager (or `nlsf openutau install` inside `Treble-NLSF/`). Banks
+without an AI pitch model fall back to the built-in math glides.
+
+---
 
 # OpenUtau
 

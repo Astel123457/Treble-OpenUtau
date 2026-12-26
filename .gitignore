@@ -341,3 +341,8 @@ appcast.*.xml
 .vscode/
 Microsoft.AI.DirectML
 tmp/
+
+# Treble NLSF python bundle
+Treble-NLSF/.venv/
+__pycache__/
+*.pyc

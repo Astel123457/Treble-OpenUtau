@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Nlsf</RootNamespace>
+    <!-- bit-exact with the strict Python reference: no fused multiply-add contraction -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data/stream_data.json" LogicalName="stream_data.json" />
+    <EmbeddedResource Include="Data/nlsf_data.json" LogicalName="nlsf_data.json" />
+  </ItemGroup>
+</Project>

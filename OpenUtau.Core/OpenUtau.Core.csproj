@@ -127,7 +127,7 @@
   </PropertyGroup>
   <!-- The Treble singer type: the Treble engine (control layer + simulator, Nlsf.Engine) -->
   <PropertyGroup>
-    <NlsfEngineDir Condition="'$(NlsfEngineDir)' == ''">$(MSBuildThisFileDirectory)../../../Treble-NLSF-Synthesizer/csharp/Nlsf.Engine</NlsfEngineDir>
+    <NlsfEngineDir Condition="'$(NlsfEngineDir)' == ''">$(MSBuildThisFileDirectory)../Treble-NLSF/csharp/Nlsf.Engine</NlsfEngineDir>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(NlsfEngineDir)/Nlsf.Engine.csproj" />
