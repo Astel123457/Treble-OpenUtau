@@ -200,7 +200,6 @@ namespace OpenUtau.Core.Ustx {
             {"diffsinger", USingerType.DiffSinger},
             {"voicevox", USingerType.Voicevox},
             {"treble", USingerType.Treble},
-            {"nlsf", USingerType.Treble},   // banks installed before the rename
         };
 
     }
