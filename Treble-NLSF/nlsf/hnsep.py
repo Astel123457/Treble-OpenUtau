@@ -20,6 +20,7 @@ Adapted from that project's separation experiments.
 import ctypes as C
 import glob
 import os
+import sys
 
 import numpy as np
 
@@ -36,13 +37,25 @@ def bands(fs):
 # ---------------------------------------------------------------------------
 
 def _world_paths():
-    home = os.path.expanduser("~")
     env = os.environ.get("NLSF_WORLD")
+    if os.name == "nt":
+        libname = "libworldline.dll"
+    elif sys.platform == "darwin":
+        libname = "libworldline.dylib"
+    else:
+        libname = "libworldline.so"
     cands = [env] if env else []
-    cands += glob.glob(os.path.join(home, "Desktop", "OpenUtau*", "libworldline.so"))
-    cands += glob.glob(os.path.join(home, "**", "OpenUtau*", "libworldline.so"))[:5]
-    cands += [os.path.join(home, "openutau", "OpenUtau", "runtimes", "linux-x64", "native",
-                           "libworldline.so")]
+    from .enunu import openutau_dirs
+    home = os.path.expanduser("~")
+    for d in openutau_dirs():
+        cands += glob.glob(os.path.join(d, "runtimes", "*", "native", libname))
+        cands.append(os.path.join(d, libname))
+    cands.append(os.path.join(home, "openutau", "OpenUtau", "runtimes",
+                              "linux-x64", "native", libname))
+    if os.name != "nt":
+        # broad search is fine on POSIX; on Windows it would crawl the
+        # whole home directory, so only the targeted paths above are used
+        cands += glob.glob(os.path.join(home, "**", "OpenUtau*", libname))[:5]
     return [c for c in cands if c and os.path.exists(c)]
 
 
@@ -119,19 +132,28 @@ _sess = None
 
 
 def hnsep_model():
-    p = os.environ.get("NLSF_HNSEP") or os.path.expanduser(
-        "~/.local/share/OpenUtau/Dependencies/hnsep_240512/model.onnx")
-    return p if os.path.exists(p) else None
+    env = os.environ.get("NLSF_HNSEP")
+    if env and os.path.exists(env):
+        return env
+    from .enunu import openutau_dirs
+    for d in openutau_dirs():
+        p = os.path.join(d, "Dependencies", "hnsep_240512", "model.onnx")
+        if os.path.exists(p):
+            return p
+    return None
 
 
 def _session():
     global _sess
     if _sess is None:
+        model = hnsep_model()
+        if model is None:
+            raise RuntimeError("hnsep ONNX model not found; set NLSF_HNSEP")
         import onnxruntime as ort
         o = ort.SessionOptions()
         o.intra_op_num_threads = 1
         o.inter_op_num_threads = 1
-        _sess = ort.InferenceSession(hnsep_model(), sess_options=o,
+        _sess = ort.InferenceSession(model, sess_options=o,
                                      providers=["CPUExecutionProvider"])
     return _sess
 

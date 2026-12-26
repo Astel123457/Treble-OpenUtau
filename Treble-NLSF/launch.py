@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REQUIREMENTS = os.path.join(HERE, "requirements.txt")
 VENV = os.path.join(HERE, ".venv")
 DEPS = ["numpy", "scipy", "numba", "matplotlib", "soundfile", "sounddevice",
-        "pyqtgraph", "PySide6"]
+        "pyqtgraph", "PySide6", "onnx", "onnxruntime", "yaml", "zmq"]
 MIN_PY = (3, 10)
 
 

@@ -853,25 +853,30 @@ def serve(ports=DEFAULT_PORTS, log=_log):
 SINGERS_PREF = os.path.join(os.path.dirname(__file__), "data", "singers_folder.txt")
 
 
-def singers_candidates():
-    """OpenUtau Singers folders to check, most likely first. Mirrors
-    OpenUtau's PathManager: a portable install keeps Singers next to
+def openutau_dirs():
+    """OpenUtau data folders to check, most likely first. Mirrors
+    OpenUtau's PathManager: a portable install keeps its data next to
     OpenUtau.exe, and Treble usually sits in the same unzipped folder."""
     home = os.path.expanduser("~")
     treble_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    cands = []
+    dirs = []
     if os.name == "nt":
-        cands.append(os.path.join(os.path.dirname(treble_dir), "Singers"))
+        dirs.append(os.path.dirname(treble_dir))
         appdata = os.environ.get("APPDATA")
         if appdata:
-            cands.append(os.path.join(appdata, "OpenUtau", "Singers"))
-        cands.append(os.path.join(home, "Documents", "OpenUtau", "Singers"))
+            dirs.append(os.path.join(appdata, "OpenUtau"))
+        dirs.append(os.path.join(home, "Documents", "OpenUtau"))
     elif sys.platform == "darwin":
-        cands.append(os.path.join(home, "Library", "OpenUtau", "Singers"))
+        dirs.append(os.path.join(home, "Library", "OpenUtau"))
     else:
         data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
-        cands.append(os.path.join(data_home, "OpenUtau", "Singers"))
-    return cands
+        dirs.append(os.path.join(data_home, "OpenUtau"))
+    return dirs
+
+
+def singers_candidates():
+    """OpenUtau Singers folders to check, most likely first."""
+    return [os.path.join(d, "Singers") for d in openutau_dirs()]
 
 
 def singers_dir():
