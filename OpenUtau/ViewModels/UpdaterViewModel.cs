@@ -19,6 +19,9 @@ using Serilog;
 
 namespace OpenUtau.App.ViewModels {
     public partial class UpdaterViewModel : ViewModelBase {
+        // The Treble fork publishes its own releases (OpenUtau with the Treble
+        // NLSF app bundled); updates never come from upstream stakira/OpenUtau.
+        const string UpdateRepo = "Astel123457/Treble-OpenUtau";
         public class GithubReleaseAsset {
             public string name = string.Empty;
             public string browser_download_url = string.Empty;
@@ -132,7 +135,7 @@ namespace OpenUtau.App.ViewModels {
             client.Timeout = TimeSpan.FromSeconds(30);
             // per_page=100: with frequent alpha releases, the default 30-item
             // page could push the release of the current channel off-page.
-            using var resposne = await client.GetAsync("https://api.github.com/repos/stakira/OpenUtau/releases?per_page=100");
+            using var resposne = await client.GetAsync($"https://api.github.com/repos/{UpdateRepo}/releases?per_page=100");
             resposne.EnsureSuccessStatusCode();
             string respBody = await resposne.Content.ReadAsStringAsync();
             var releases = Json.Deserialize<List<GithubRelease>>(respBody);
@@ -196,7 +199,7 @@ namespace OpenUtau.App.ViewModels {
 
         public void OnGithub() {
             try {
-                OS.OpenWeb("https://github.com/stakira/OpenUtau/wiki");
+                OS.OpenWeb($"https://github.com/{UpdateRepo}");
             } catch (Exception e) {
                 DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
             }
