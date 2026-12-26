@@ -195,6 +195,8 @@ jobs:
       - name: Bundle Treble NLSF app
         shell: bash
         run: |
+          # The Test step compiles Nlsf.Engine in place; don't ship its build output.
+          rm -rf Treble-NLSF/csharp/Nlsf.Engine/bin Treble-NLSF/csharp/Nlsf.Engine/obj
           if [ "${{ matrix.arch.os }}" = "osx" ]; then
             cp -R Treble-NLSF "bin/${{ matrix.arch.name }}/publish/OpenUtau.app/Contents/Resources/Treble-NLSF"
           else
