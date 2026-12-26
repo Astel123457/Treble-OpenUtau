@@ -850,8 +850,48 @@ def serve(ports=DEFAULT_PORTS, log=_log):
 # --------------------------------------------------------------------------
 # voicebank folder
 
+SINGERS_PREF = os.path.join(os.path.dirname(__file__), "data", "singers_folder.txt")
+
+
+def singers_candidates():
+    """OpenUtau Singers folders to check, most likely first. Mirrors
+    OpenUtau's PathManager: a portable install keeps Singers next to
+    OpenUtau.exe, and Treble usually sits in the same unzipped folder."""
+    home = os.path.expanduser("~")
+    treble_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cands = []
+    if os.name == "nt":
+        cands.append(os.path.join(os.path.dirname(treble_dir), "Singers"))
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            cands.append(os.path.join(appdata, "OpenUtau", "Singers"))
+        cands.append(os.path.join(home, "Documents", "OpenUtau", "Singers"))
+    elif sys.platform == "darwin":
+        cands.append(os.path.join(home, "Library", "OpenUtau", "Singers"))
+    else:
+        data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
+        cands.append(os.path.join(data_home, "OpenUtau", "Singers"))
+    return cands
+
+
 def singers_dir():
-    return os.path.expanduser("~/.local/share/OpenUtau/Singers")
+    """The OpenUtau Singers folder: a saved manual choice, else the first
+    candidate that exists, else the platform default (created on install)."""
+    saved = ""
+    if os.path.exists(SINGERS_PREF):
+        saved = open(SINGERS_PREF, encoding="utf-8").read().strip()
+    if saved and os.path.isdir(saved):
+        return saved
+    for c in singers_candidates():
+        if os.path.isdir(c):
+            return c
+    return saved or singers_candidates()[0]
+
+
+def save_singers_dir(path):
+    """Remember a manually chosen Singers folder (UI Browse…)."""
+    with open(SINGERS_PREF, "w", encoding="utf-8") as fh:
+        fh.write(path + "\n")
 
 
 def hed_text():
