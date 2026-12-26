@@ -104,7 +104,7 @@ def system_pythons():
     out = []
     if sys.version_info >= MIN_PY:
         out.append(sys.executable)
-    for cmd in (["py", "-3"] if os.name == "nt" else []) + [
+    for cmd in ([["py", "-3"]] if os.name == "nt" else []) + [
             ["python3"], ["python"]]:
         try:
             r = subprocess.run(cmd + ["-c", "import sys; print(sys.executable)"],
