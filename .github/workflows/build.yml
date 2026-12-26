@@ -187,6 +187,19 @@ jobs:
         run: "@{Channel='${{ needs.next-version.outputs.channel }}'} | ConvertTo-Json > bin/${{ matrix.arch.name }}/prefs-default.json"
         shell: pwsh
 
+      # Bundle the Treble NLSF app (real-time UI, voiceprinting, AI autopitch)
+      # so release users can play with the UI and install voicebanks. The macOS
+      # DMG only contains the .app bundle, so there it goes inside Resources;
+      # everywhere else it sits next to the app in bin/<arch> and is picked up
+      # by the zip, tar.gz, AppImage and NSIS installer.
+      - name: Bundle Treble NLSF app
+        run: |
+          if [ "${{ matrix.arch.os }}" = "osx" ]; then
+            cp -R Treble-NLSF "bin/${{ matrix.arch.name }}/publish/OpenUtau.app/Contents/Resources/Treble-NLSF"
+          else
+            cp -R Treble-NLSF "bin/${{ matrix.arch.name }}/Treble-NLSF"
+          fi
+
       # Create Zip
       - name: DirectML
         shell: cmd

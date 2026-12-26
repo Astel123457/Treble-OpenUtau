@@ -70,11 +70,13 @@ Section "MainSection" SEC01
   Delete "$INSTDIR\DirectML.dll"
   SetOverwrite ifnewer
   File "${BUILD_DIR}\*"
+  File /r "${BUILD_DIR}\Treble-NLSF"
 SectionEnd
 
 Section -AdditionalIcons
   CreateShortCut "$SMPROGRAMS\OpenUtau.lnk" "$INSTDIR\OpenUtau.exe"
   CreateShortCut "$DESKTOP\OpenUtau.lnk" "$INSTDIR\OpenUtau.exe"
+  CreateShortCut "$SMPROGRAMS\Treble NLSF.lnk" "$INSTDIR\Treble-NLSF\launch-windows.bat"
 SectionEnd
 
 Section -Post
