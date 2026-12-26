@@ -482,6 +482,8 @@ def _yaml_str(s):
 
 
 def _write_dict(path, symbols, entries=(), replacements=()):
+    if os.path.exists(path):
+        return  # keep a user-provided (or previously generated) dictionary
     with open(path, "w", encoding="utf-8") as f:
         f.write("symbols:\n")
         for s, kind in symbols:

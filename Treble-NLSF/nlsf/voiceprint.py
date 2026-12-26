@@ -817,6 +817,19 @@ def refit_source(prof, log=print):
     return prof
 
 
+def _json_safe(obj):
+    """Replace non-finite floats (NaN, +/-inf) with None: Python's json
+    writes them as bare NaN/Infinity tokens, which strict JSON readers
+    such as .NET's System.Text.Json reject."""
+    if isinstance(obj, dict):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(v) for v in obj]
+    if isinstance(obj, float) and not np.isfinite(obj):
+        return None
+    return obj
+
+
 @dataclass
 class Profile:
     name: str
@@ -837,7 +850,7 @@ class Profile:
         os.makedirs(VOICES, exist_ok=True)
         path = os.path.join(VOICES, f"{self.name}.json")
         with open(path, "w", encoding="utf-8") as fh:
-            json.dump(self.__dict__, fh, indent=1, ensure_ascii=False)
+            json.dump(_json_safe(self.__dict__), fh, indent=1, ensure_ascii=False)
         return path
 
 
