@@ -335,6 +335,13 @@ def _train_autopitch(folder, name):
     """Train the AI autopitch model on a DiffSinger dataset folder and export
     pitch.onnx to the matching OpenUtau bank (NLSF <name>) when there is one,
     otherwise next to the dataset."""
+    from . import deps
+    missing = deps.missing("torch", "tensorboard")
+    if missing:
+        pkgs = [deps.PIP_NAMES.get(m, m) for m in missing]
+        raise SystemExit("autopitch training needs " + ", ".join(missing) +
+                         " — install with: pip install " + " ".join(pkgs) +
+                         " (then run again)")
     from . import pitchdata, pitchmodel, voiceprint as VP
     pairs = VP.dataset_pairs(folder)
     ds_dir = os.path.join(pitchdata.OUT, "custom", name)

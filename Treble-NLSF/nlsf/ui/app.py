@@ -596,6 +596,60 @@ def _singers_dir():
     return enunu.singers_dir()
 
 
+def ensure_features(parent, feature, *modules):
+    """Offer to install modules an optional feature needs. When everything
+    is present returns True; otherwise asks, installs on request, and tells
+    the user to restart Treble NLSF before trying the feature again."""
+    from .. import deps
+    missing = deps.missing(*modules)
+    if not missing:
+        return True
+    pkgs = [deps.PIP_NAMES.get(m, m) for m in missing]
+    box = QtWidgets.QMessageBox(parent)
+    box.setIcon(QtWidgets.QMessageBox.Icon.Question)
+    box.setWindowTitle("Missing component")
+    box.setText(f"{feature} needs {', '.join(missing)}, which is not installed.")
+    box.setInformativeText("Install now? (internet needed"
+                           + (", torch is a large download" if "torch" in missing else "")
+                           + ". Restart Treble NLSF afterwards and try again.)")
+    box.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Yes
+                           | QtWidgets.QMessageBox.StandardButton.No)
+    box.setDefaultButton(QtWidgets.QMessageBox.StandardButton.No)
+    if box.exec() != QtWidgets.QMessageBox.StandardButton.Yes:
+        return False
+    import sys
+    progress = QtWidgets.QProgressDialog(f"Installing {', '.join(pkgs)} …",
+                                         "Cancel", 0, 0, parent)
+    progress.setWindowTitle("Installing dependency")
+    progress.setMinimumDuration(0)
+    proc = QtCore.QProcess(parent)
+    proc.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
+    cancelled = {"v": False}
+
+    def finished(code, _status):
+        progress.close()
+        if cancelled["v"]:
+            return
+        if code == 0:
+            QtWidgets.QMessageBox.information(
+                parent, "Installed",
+                f"Installed {', '.join(pkgs)}. Restart Treble NLSF, then try again.")
+        else:
+            QtWidgets.QMessageBox.warning(
+                parent, "Install failed",
+                f"Could not install {', '.join(pkgs)}. Install them manually:\n"
+                f"pip install {' '.join(pkgs)}")
+
+    proc.finished.connect(finished)
+    def on_cancel():
+        cancelled["v"] = True
+        proc.kill()
+    progress.canceled.connect(on_cancel)
+    proc.start(sys.executable, ["-m", "pip", "install", *pkgs])
+    progress.exec()
+    return False
+
+
 class VoiceprintDialog(QtWidgets.QDialog):
     """Build a voice profile from a voicebank without the command line. The
     analysis runs as a separate process (python -m nlsf voiceprint ...) with
@@ -825,6 +879,11 @@ class VoiceprintDialog(QtWidgets.QDialog):
         name = self.name.text().strip()
         if code != 0:
             self.log.appendPlainText(f"\nfailed (exit code {code})")
+            text = self.log.toPlainText()
+            key = "No module named '"
+            i = text.find(key)
+            if i >= 0:
+                ensure_features(self, "Voiceprint", text[i + len(key):].split("'")[0])
             return
         img = os.path.join(ROOT, "out", f"voiceprint_{name}.png")
         if os.path.exists(img):
@@ -1249,7 +1308,11 @@ class BankDialog(QtWidgets.QDialog):
                                   "or the list is saved for later")
             return
         lines = []
-        self.enunu.sync_banks(log=lines.append)
+        try:
+            self.enunu.sync_banks(log=lines.append)
+        except ModuleNotFoundError as e:
+            ensure_features(self, "OpenUtau bank install", e.name)
+            return
         lines.append("done: refresh the singers list in OpenUtau" if lines else "nothing to change")
         self.log.setPlainText("\n".join(lines))
 
