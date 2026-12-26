@@ -591,7 +591,9 @@ class UstImportDialog(QtWidgets.QDialog):
                                  profile=self._profile())[0]
 
 
-SINGERS = os.path.expanduser("~/.local/share/OpenUtau/Singers")
+def _singers_dir():
+    from .. import enunu
+    return enunu.singers_dir()
 
 
 class VoiceprintDialog(QtWidgets.QDialog):
@@ -609,7 +611,7 @@ class VoiceprintDialog(QtWidgets.QDialog):
         row = QtWidgets.QHBoxLayout()
         self.bank = QtWidgets.QComboBox()
         self.bank.setEditable(True)
-        for d in sorted(glob.glob(os.path.join(SINGERS, "*"))):
+        for d in sorted(glob.glob(os.path.join(_singers_dir(), "*"))):
             if (glob.glob(os.path.join(d, "**", "oto.ini"), recursive=True)
                     or os.path.exists(os.path.join(d, "nlsf.txt"))):
                 self.bank.addItem(os.path.basename(d), d)
@@ -694,7 +696,7 @@ class VoiceprintDialog(QtWidgets.QDialog):
         self._bank_changed()
 
     def _browse(self):
-        d = QtWidgets.QFileDialog.getExistingDirectory(self, "Voicebank folder", SINGERS)
+        d = QtWidgets.QFileDialog.getExistingDirectory(self, "Voicebank folder", _singers_dir())
         if d:
             self.bank.addItem(os.path.basename(d), d)
             self.bank.setCurrentIndex(self.bank.count() - 1)
@@ -1200,6 +1202,15 @@ class BankDialog(QtWidgets.QDialog):
         self.log.setReadOnly(True)
         self.log.setMaximumHeight(120)
         lay.addWidget(self.log)
+        row = QtWidgets.QHBoxLayout()
+        self.singers_label = QtWidgets.QLabel()
+        self.singers_label.setStyleSheet("color:#8a90a0")
+        browse = QtWidgets.QPushButton("Browse…")
+        browse.clicked.connect(self._browse_singers)
+        row.addWidget(self.singers_label, 1)
+        row.addWidget(browse)
+        lay.addLayout(row)
+        self._refresh_singers_label()
         bb = QtWidgets.QHBoxLayout()
         apply_ = QtWidgets.QPushButton("Apply")
         apply_.clicked.connect(self.apply)
@@ -1209,6 +1220,18 @@ class BankDialog(QtWidgets.QDialog):
         bb.addWidget(apply_)
         bb.addWidget(close)
         lay.addLayout(bb)
+
+    def _refresh_singers_label(self):
+        d = self.enunu.singers_dir()
+        suffix = "" if os.path.isdir(d) else "  (not found)"
+        self.singers_label.setText("Singers folder: " + d + suffix)
+
+    def _browse_singers(self):
+        d = QtWidgets.QFileDialog.getExistingDirectory(
+            self, "OpenUtau Singers folder", self.enunu.singers_dir())
+        if d:
+            self.enunu.save_singers_dir(d)
+            self._refresh_singers_label()
 
     def chosen(self):
         out = []
@@ -1222,7 +1245,8 @@ class BankDialog(QtWidgets.QDialog):
     def apply(self):
         self.enunu.write_bank_list(self.chosen())
         if not os.path.isdir(self.enunu.singers_dir()):
-            self.log.setPlainText("no OpenUtau Singers folder found; the list is saved for later")
+            self.log.setPlainText("no OpenUtau Singers folder found — use Browse… to pick one, "
+                                  "or the list is saved for later")
             return
         lines = []
         self.enunu.sync_banks(log=lines.append)
